@@ -13,6 +13,7 @@
     <link rel="canonical" href="https://subascii.tomweise.dev/" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="preload" href="./fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- Link previews (Open Graph, also read by X/Twitter, Discord, Slack). -->
     <meta property="og:type" content="website" />
@@ -46,110 +47,160 @@
     </script>
   </head>
   <body>
+    <!-- Icons: one stroke style, drawn on a 24 px grid; used as <svg class="icon"><use href="#i-…"/></svg>. -->
+    <svg xmlns="http://www.w3.org/2000/svg" hidden>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></symbol>
+      <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></symbol>
+      <symbol id="i-fill" viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z" /><path d="m5 2 5 5" /><path d="M2 13h15" /><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z" /></symbol>
+      <symbol id="i-pick" viewBox="0 0 24 24"><path d="m2 22 1-1h3l9-9" /><path d="M3 21v-3l9-9" /><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" /></symbol>
+      <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20" /><path d="m15 19-3 3-3-3M19 9l3 3-3 3M5 9l-3 3 3 3M9 5l3-3 3 3" /></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /><path d="m3 3 18 18" /></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+      <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /></symbol>
+    </svg>
+
     <header class="bar">
-      <h1>subascii</h1>
-      <div class="group" role="toolbar" aria-label="Tools">
-        <button data-tool="pen" title="Pen (P). Right button erases">Pen</button>
-        <button data-tool="eraser" title="Eraser (E)">Eraser</button>
-        <button data-tool="fill" title="Fill (F)">Fill</button>
-        <button data-tool="pick" title="Pick a colour (I)">Pick</button>
-        <button data-tool="move" id="moveTool" title="Move the background image: drag, and scroll to scale (M)" hidden>Image</button>
-      </div>
-      <div class="group">
-        <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
-        <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
-        <button id="clear" title="Empty the picture">Clear</button>
-      </div>
-      <span id="status" class="status" aria-live="polite"></span>
+      <h1 class="brand">
+        <svg class="logo" viewBox="0 0 18 32" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="currentColor" d="M3 0h2v1h-2zM13 0h2v1h-2zM3 1h2v1h-2zM13 1h2v1h-2zM3 2h2v1h-2zM13 2h2v1h-2zM3 3h2v1h-2zM13 3h2v1h-2zM2 4h4v1h-4zM12 4h4v1h-4zM2 5h4v1h-4zM12 5h4v1h-4zM2 6h4v1h-4zM12 6h4v1h-4zM2 7h4v1h-4zM12 7h4v1h-4zM1 8h16v1h-16zM1 9h16v1h-16zM1 10h16v1h-16zM1 11h16v1h-16zM1 12h16v1h-16zM1 13h16v1h-16zM1 14h3v1h-3zM6 14h6v1h-6zM14 14h3v1h-3zM1 15h3v1h-3zM6 15h6v1h-6zM14 15h3v1h-3zM0 16h4v1h-4zM6 16h6v1h-6zM14 16h4v1h-4zM0 17h4v1h-4zM6 17h6v1h-6zM14 17h4v1h-4zM0 18h4v1h-4zM6 18h6v1h-6zM14 18h4v1h-4zM0 19h18v1h-18zM0 20h7v1h-7zM8 20h2v1h-2zM11 20h7v1h-7zM0 21h7v1h-7zM8 21h2v1h-2zM11 21h7v1h-7zM0 22h7v1h-7zM8 22h2v1h-2zM11 22h7v1h-7zM0 23h7v1h-7zM8 23h2v1h-2zM11 23h7v1h-7zM1 24h7v1h-7zM10 24h7v1h-7zM1 25h7v1h-7zM10 25h7v1h-7zM1 26h16v1h-16zM1 27h16v1h-16zM2 28h14v1h-14zM2 29h14v1h-14zM2 30h14v1h-14zM2 31h14v1h-14z" />
+        </svg>
+        subascii
+      </h1>
+      <nav class="toolbar" aria-label="Tools">
+        <div class="group" role="toolbar" aria-label="Drawing tools">
+          <button class="icon-button" data-tool="pen" title="Pen (P). Right button erases" aria-label="Pen"><svg class="icon"><use href="#i-pen" /></svg></button>
+          <button class="icon-button" data-tool="eraser" title="Eraser (E)" aria-label="Eraser"><svg class="icon"><use href="#i-eraser" /></svg></button>
+          <button class="icon-button" data-tool="fill" title="Fill (F)" aria-label="Fill"><svg class="icon"><use href="#i-fill" /></svg></button>
+          <button class="icon-button" data-tool="pick" title="Pick a colour (I)" aria-label="Pick a colour"><svg class="icon"><use href="#i-pick" /></svg></button>
+          <button class="icon-button" data-tool="move" id="moveTool" title="Move the background image: drag, and scroll to scale (M)" aria-label="Move the background image" hidden><svg class="icon"><use href="#i-move" /></svg></button>
+        </div>
+        <span class="divider" aria-hidden="true"></span>
+        <div class="group">
+          <button class="icon-button" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="icon"><use href="#i-undo" /></svg></button>
+          <button class="icon-button" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg class="icon"><use href="#i-redo" /></svg></button>
+          <button class="icon-button" id="clear" title="Empty the picture (undo brings it back)" aria-label="Empty the picture"><svg class="icon"><use href="#i-trash" /></svg></button>
+        </div>
+      </nav>
     </header>
 
     <main class="layout">
-      <aside class="side">
+      <aside class="side panel">
         <section>
           <h2>Colour</h2>
-          <label class="row"><input id="color" type="color" value="#d97757" /> <output id="colorHex"></output></label>
+          <label class="current" title="Choose any colour">
+            <input id="color" type="color" value="#d97757" />
+            <output id="colorHex"></output>
+          </label>
           <div id="swatches" class="swatches" role="listbox" aria-label="Palette"></div>
-          <button id="addSwatch" title="Add the colour to the palette">Add to palette</button>
         </section>
 
         <section>
           <h2>Canvas</h2>
-          <div class="grid2">
-            <label>Columns <input id="cols" type="number" min="1" max="80" /></label>
-            <label>Rows <input id="rows" type="number" min="1" max="80" /></label>
-            <label>
-              Sections across
-              <select id="sx"></select>
-            </label>
-            <label>
-              Sections down
-              <select id="sy"></select>
+          <div class="size">
+            <label title="Columns (characters across)"><span class="sr-only">Columns</span><input id="cols" type="number" min="1" max="80" /></label>
+            <span aria-hidden="true">×</span>
+            <label title="Rows (characters down)"><span class="sr-only">Rows</span><input id="rows" type="number" min="1" max="80" /></label>
+            <label class="chip" title="Canvas background">
+              <span class="sr-only">Background</span>
+              <input id="bg" type="color" />
             </label>
           </div>
-          <p class="hint">Sections each character is cut into. 2 across and 8 down draws every block character.</p>
-          <label class="row">Zoom <input id="zoom" type="range" min="16" max="96" step="2" /></label>
-          <label class="row"><input id="grid" type="checkbox" /> Show grid</label>
-          <label class="row"><input id="bg" type="color" /> Background</label>
+          <div class="field" title="Sections each character is cut into. 2 across and 8 down draws every block character.">
+            <span>across</span>
+            <div id="sx" class="segmented" role="radiogroup" aria-label="Sections across"></div>
+          </div>
+          <div class="field" title="Sections each character is cut into. 2 across and 8 down draws every block character.">
+            <span>down</span>
+            <div id="sy" class="segmented" role="radiogroup" aria-label="Sections down"></div>
+          </div>
         </section>
 
         <section>
-          <h2>Background image</h2>
-          <div class="group">
-            <label class="button" title="Or drop an image on the canvas, or paste one">
-              Load image
-              <input id="imageFile" type="file" accept="image/*" hidden />
-            </label>
-            <button id="imageRemove" hidden>Remove</button>
+          <div class="heading">
+            <h2>Image</h2>
+            <div id="imageActions" class="group" hidden>
+              <button class="icon-button small" id="imageShow" title="Show the image" aria-label="Show the image">
+                <svg class="icon on"><use href="#i-eye" /></svg><svg class="icon off"><use href="#i-eye-off" /></svg>
+              </button>
+              <button class="icon-button small" id="imageReset" title="Reset position and size" aria-label="Reset position and size"><svg class="icon"><use href="#i-reset" /></svg></button>
+              <button class="icon-button small" id="imageRemove" title="Remove the image" aria-label="Remove the image"><svg class="icon"><use href="#i-x" /></svg></button>
+            </div>
           </div>
+          <label id="imageDrop" class="drop" title="Trace over an image. Text output ignores it.">
+            <svg class="icon"><use href="#i-image" /></svg>
+            <span>Drop, paste or pick an image to trace</span>
+            <input id="imageFile" type="file" accept="image/*" hidden />
+          </label>
           <div id="imageControls" class="controls" hidden>
-            <label class="row"><input id="imageShow" type="checkbox" /> Show</label>
-            <label class="field">Opacity <input id="imageOpacity" type="range" min="0" max="100" /></label>
-            <label class="field">Size <input id="imageScale" type="range" min="10" max="400" /></label>
-            <label class="field">Across <input id="imageX" type="range" min="-100" max="100" /></label>
-            <label class="field">Down <input id="imageY" type="range" min="-100" max="100" /></label>
-            <label class="field">
-              Fit
-              <select id="imageFit">
-                <option value="contain">Whole image</option>
-                <option value="cover">Fill the canvas</option>
-                <option value="stretch">Stretch</option>
-              </select>
-            </label>
-            <button id="imageReset">Reset position</button>
+            <label class="field">opacity <input id="imageOpacity" type="range" min="0" max="100" /></label>
+            <label class="field">size <input id="imageScale" type="range" min="10" max="400" /></label>
+            <label class="field">x <input id="imageX" type="range" min="-100" max="100" /></label>
+            <label class="field">y <input id="imageY" type="range" min="-100" max="100" /></label>
+            <div class="field">
+              <span>fit</span>
+              <div id="imageFit" class="segmented" role="radiogroup" aria-label="Fit">
+                <button data-fit="contain" title="The whole image">whole</button>
+                <button data-fit="cover" title="Fill the canvas">fill</button>
+                <button data-fit="stretch" title="Stretch to the canvas">stretch</button>
+              </div>
+            </div>
           </div>
-          <p class="hint">Trace over it: draw on the canvas as usual. Text output ignores it.</p>
         </section>
 
-        <section>
-          <h2>Import</h2>
+        <details class="import">
+          <summary><h2>Import text</h2></summary>
           <textarea id="importText" rows="5" spellcheck="false" placeholder="Paste block characters here"></textarea>
-          <button id="load">Replace picture with this text</button>
-        </section>
+          <button id="load" class="text-button" title="Replace the picture with this text"><svg class="icon"><use href="#i-paste" /></svg> Load</button>
+        </details>
       </aside>
 
       <section class="stage" aria-label="Canvas">
         <div class="scroll"><canvas id="canvas"></canvas></div>
+        <div class="pill">
+          <span class="readout" aria-live="polite"><span id="statusColor" class="dot" hidden></span><span id="status"></span></span>
+          <button class="icon-button small" id="grid" title="Grid (G)" aria-label="Grid"><svg class="icon"><use href="#i-grid" /></svg></button>
+          <span class="divider" aria-hidden="true"></span>
+          <button class="icon-button small" id="zoomOut" title="Zoom out (−)" aria-label="Zoom out"><svg class="icon"><use href="#i-minus" /></svg></button>
+          <output id="zoomValue" class="zoom" title="Zoom"></output>
+          <button class="icon-button small" id="zoomIn" title="Zoom in (+)" aria-label="Zoom in"><svg class="icon"><use href="#i-plus" /></svg></button>
+        </div>
       </section>
 
-      <section class="out" aria-label="Output">
-        <div class="tabs" role="tablist">
-          <button role="tab" data-format="svg">SVG</button>
-          <button role="tab" data-format="text">Text</button>
-          <button role="tab" data-format="ansi">ANSI</button>
-          <button role="tab" data-format="html">HTML</button>
+      <section class="out panel" aria-label="Output">
+        <div class="heading">
+          <div class="segmented tabs" role="tablist">
+            <button role="tab" data-format="svg">SVG</button>
+            <button role="tab" data-format="text">Text</button>
+            <button role="tab" data-format="ansi">ANSI</button>
+            <button role="tab" data-format="html">HTML</button>
+          </div>
+          <div class="group">
+            <button class="icon-button" id="copy" title="Copy" aria-label="Copy">
+              <svg class="icon idle"><use href="#i-copy" /></svg><svg class="icon done"><use href="#i-check" /></svg>
+            </button>
+            <button class="icon-button" id="download" title="Download" aria-label="Download"><svg class="icon"><use href="#i-download" /></svg></button>
+          </div>
         </div>
         <div class="options">
-          <label class="row"><input id="extended" type="checkbox" /> Use 1FB82–1FB8B eighths</label>
-          <label class="row" id="svgBgRow"><input id="svgBg" type="checkbox" /> Background in the SVG</label>
-          <label class="row" id="svgImageRow"><input id="svgImage" type="checkbox" /> Background image in the SVG</label>
+          <label class="toggle"><input id="extended" type="checkbox" /> Use 1FB82–1FB8B eighths</label>
+          <label class="toggle" id="svgBgRow"><input id="svgBg" type="checkbox" /> Background in the SVG</label>
+          <label class="toggle" id="svgImageRow"><input id="svgImage" type="checkbox" /> Image in the SVG</label>
         </div>
-        <p id="note" class="hint"></p>
         <div id="preview" class="preview"></div>
-        <textarea id="output" readonly spellcheck="false" rows="10"></textarea>
-        <div class="group">
-          <button id="copy">Copy</button>
-          <button id="download">Download</button>
-        </div>
+        <p id="note" class="hint"></p>
+        <textarea id="output" readonly spellcheck="false" rows="8" aria-label="Output code"></textarea>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>

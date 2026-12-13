@@ -1,5 +1,5 @@
 import "./style.css";
-import { DIVISIONS, MAX_SIDE, type Color, type Division, type Doc } from "./core/doc";
+import { DIVISIONS, MAX_SIDE, type Color, type Doc } from "./core/doc";
 import { createDoc, fill, getPixel, height, isDoc, paintLine, resize, subdivide, width } from "./core/doc";
 import { DEFAULT_PLACEMENT, FIT_MODES, placeImage, type FitMode, type Placement } from "./core/image";
 import { fromText } from "./core/import";
@@ -203,8 +203,8 @@ function draw() {
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
   }
+  // Only the width: the height follows the canvas's own proportions, so CSS can shrink it to fit.
   canvas.style.width = `${cssW}px`;
-  canvas.style.height = `${cssH}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   ctx.fillStyle = state.background;
@@ -257,11 +257,11 @@ function draw() {
 
 /** The sub-pixel under a pointer event, clamped to the picture. */
 function pixelAt(event: PointerEvent): [number, number] {
+  // Measured on the element as shown, which CSS may have shrunk below the zoom's size.
   const rect = canvas.getBoundingClientRect();
   const { doc } = state;
-  const cell = cellSize();
-  const x = Math.floor((event.clientX - rect.left) / (cell.w / doc.sx));
-  const y = Math.floor((event.clientY - rect.top) / (cell.h / doc.sy));
+  const x = Math.floor(((event.clientX - rect.left) / rect.width) * width(doc));
+  const y = Math.floor(((event.clientY - rect.top) / rect.height) * height(doc));
   return [Math.min(width(doc) - 1, Math.max(0, x)), Math.min(height(doc) - 1, Math.max(0, y))];
 }
 
@@ -308,7 +308,7 @@ canvas.addEventListener("pointermove", (event) => {
   }
   const at = pixelAt(event);
   hover = at;
-  statusEl.textContent = describe(at);
+  showStatus(at);
   if (stroke) {
     state.doc = paintLine(state.doc, stroke.last, at, stroke.color);
     stroke.last = at;
@@ -318,7 +318,7 @@ canvas.addEventListener("pointermove", (event) => {
 
 canvas.addEventListener("pointerleave", () => {
   hover = null;
-  statusEl.textContent = "";
+  showStatus(null);
   draw();
 });
 
@@ -348,11 +348,21 @@ canvas.addEventListener(
   { passive: false },
 );
 
-/** Where the pointer is: character column and row, and the section in it. */
-function describe([x, y]: [number, number]): string {
+const statusColor = q("#statusColor");
+
+/** Where the pointer is: character column and row, the section in it, and its colour. */
+function showStatus(at: [number, number] | null) {
+  statusColor.hidden = !at;
+  if (!at) {
+    statusEl.textContent = "";
+    return;
+  }
+  const [x, y] = at;
   const { doc } = state;
   const color = getPixel(doc, x, y);
-  return `char ${Math.floor(x / doc.sx) + 1},${Math.floor(y / doc.sy) + 1}  section ${(x % doc.sx) + 1},${(y % doc.sy) + 1}  ${color ?? "empty"}`;
+  statusColor.classList.toggle("empty", !color);
+  statusColor.style.background = color ?? "";
+  statusEl.textContent = `char ${Math.floor(x / doc.sx) + 1},${Math.floor(y / doc.sy) + 1}  section ${(x % doc.sx) + 1},${(y % doc.sy) + 1}`;
 }
 
 // ── Controls ───────────────────────────────────────────────────────────────
@@ -368,12 +378,18 @@ function setColor(color: Color) {
 
 colorInput.addEventListener("input", () => setColor(colorInput.value));
 
-q("#addSwatch").addEventListener("click", () => {
-  if (!state.palette.includes(state.color)) state.palette = [...state.palette, state.color].slice(-24);
-  changed();
-});
-
 function renderSwatches() {
+  // The last tile adds the current colour; it is disabled when the palette has it.
+  const add = document.createElement("button");
+  add.className = "swatch add";
+  add.title = "Add the colour to the palette";
+  add.setAttribute("aria-label", add.title);
+  add.innerHTML = `<svg class="icon"><use href="#i-plus" /></svg>`;
+  add.disabled = state.palette.includes(state.color);
+  add.addEventListener("click", () => {
+    state.palette = [...state.palette, state.color].slice(-24);
+    changed();
+  });
   swatchesEl.replaceChildren(
     ...state.palette.map((color) => {
       const swatch = document.createElement("button");
@@ -385,6 +401,7 @@ function renderSwatches() {
       swatch.addEventListener("click", () => setColor(color));
       return swatch;
     }),
+    add,
   );
 }
 
@@ -401,12 +418,22 @@ q("#clear").addEventListener("click", () => commit(createDoc(state.doc.cols, sta
 
 const colsInput = q<HTMLInputElement>("#cols");
 const rowsInput = q<HTMLInputElement>("#rows");
-const sxSelect = q<HTMLSelectElement>("#sx");
-const sySelect = q<HTMLSelectElement>("#sy");
-
-for (const select of [sxSelect, sySelect]) {
-  for (const n of DIVISIONS) select.append(new Option(String(n), String(n)));
+/** A segmented control of the divisions; picking one subdivides the picture along its axis. */
+function divisionButtons(selector: string, axis: "sx" | "sy") {
+  const group = q(selector);
+  for (const n of DIVISIONS) {
+    const button = document.createElement("button");
+    button.textContent = String(n);
+    button.setAttribute("role", "radio");
+    button.addEventListener("click", () => {
+      const { sx, sy } = state.doc;
+      commit(subdivide(state.doc, axis === "sx" ? n : sx, axis === "sy" ? n : sy));
+    });
+    group.append(button);
+  }
+  return () => group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(Number(b.textContent) === state.doc[axis])));
 }
+const divisionSyncs = [divisionButtons("#sx", "sx"), divisionButtons("#sy", "sy")];
 
 function resizeFromInputs() {
   const clamp = (value: string, fallback: number) => Math.min(MAX_SIDE, Math.max(1, Math.round(Number(value)) || fallback));
@@ -415,21 +442,18 @@ function resizeFromInputs() {
 colsInput.addEventListener("change", resizeFromInputs);
 rowsInput.addEventListener("change", resizeFromInputs);
 
-function subdivideFromInputs() {
-  commit(subdivide(state.doc, Number(sxSelect.value) as Division, Number(sySelect.value) as Division));
-}
-sxSelect.addEventListener("change", subdivideFromInputs);
-sySelect.addEventListener("change", subdivideFromInputs);
+const ZOOM = { min: 16, max: 96, step: 8, normal: 72 } as const;
 
-const zoomInput = q<HTMLInputElement>("#zoom");
-zoomInput.addEventListener("input", () => {
-  state.zoom = Number(zoomInput.value);
+function zoomBy(steps: number) {
+  state.zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, Math.round(state.zoom / ZOOM.step + steps) * ZOOM.step));
   changed();
-});
+}
+q("#zoomOut").addEventListener("click", () => zoomBy(-1));
+q("#zoomIn").addEventListener("click", () => zoomBy(1));
 
-const gridInput = q<HTMLInputElement>("#grid");
-gridInput.addEventListener("change", () => {
-  state.grid = gridInput.checked;
+const gridButton = q("#grid");
+gridButton.addEventListener("click", () => {
+  state.grid = !state.grid;
   changed();
 });
 
@@ -521,16 +545,19 @@ const rangeSyncs = [
   bindRange("#imageY", (r) => r.y * 100, (r, v) => (r.y = v / 100)),
 ];
 
-const imageShow = q<HTMLInputElement>("#imageShow");
-imageShow.addEventListener("change", () => {
-  if (state.reference) state.reference.visible = imageShow.checked;
+const imageShow = q("#imageShow");
+imageShow.addEventListener("click", () => {
+  if (state.reference) state.reference.visible = !state.reference.visible;
   changed();
 });
 
-const imageFit = q<HTMLSelectElement>("#imageFit");
-imageFit.addEventListener("change", () => {
-  if (state.reference) state.reference.mode = imageFit.value as FitMode;
-  changed();
+const fitButtons = document.querySelectorAll<HTMLButtonElement>("[data-fit]");
+fitButtons.forEach((button) => {
+  button.setAttribute("role", "radio");
+  button.addEventListener("click", () => {
+    if (state.reference) state.reference.mode = button.dataset.fit as FitMode;
+    changed();
+  });
 });
 
 q("#imageReset").addEventListener("click", () => {
@@ -641,8 +668,8 @@ async function copy() {
     document.execCommand("copy");
   }
   const button = q("#copy");
-  button.textContent = "Copied";
-  window.setTimeout(() => (button.textContent = "Copy"), 1200);
+  button.classList.add("copied");
+  window.setTimeout(() => button.classList.remove("copied"), 1200);
 }
 q("#copy").addEventListener("click", () => void copy());
 
@@ -673,6 +700,13 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (key === "+" || key === "=") return zoomBy(1);
+  if (key === "-") return zoomBy(-1);
+  if (key === "g") {
+    state.grid = !state.grid;
+    changed();
+    return;
+  }
   const tools: Record<string, Tool> = { p: "pen", e: "eraser", f: "fill", i: "pick", m: "move" };
   if (tools[key] && (key !== "m" || state.reference)) {
     state.tool = tools[key];
@@ -712,10 +746,11 @@ function sync() {
   q<HTMLButtonElement>("#redo").disabled = future.length === 0;
   colsInput.value = String(doc.cols);
   rowsInput.value = String(doc.rows);
-  sxSelect.value = String(doc.sx);
-  sySelect.value = String(doc.sy);
-  zoomInput.value = String(state.zoom);
-  gridInput.checked = state.grid;
+  for (const syncDivisions of divisionSyncs) syncDivisions();
+  q("#zoomValue").textContent = `${Math.round((state.zoom / ZOOM.normal) * 100)}%`;
+  q<HTMLButtonElement>("#zoomOut").disabled = state.zoom <= ZOOM.min;
+  q<HTMLButtonElement>("#zoomIn").disabled = state.zoom >= ZOOM.max;
+  gridButton.setAttribute("aria-pressed", String(state.grid));
   bgInput.value = state.background;
   extendedInput.checked = state.extended;
   svgBgInput.checked = state.svgBackground;
@@ -725,11 +760,13 @@ function sync() {
   const { reference } = state;
   syncReferenceImage();
   q("#moveTool").hidden = !reference;
-  q("#imageRemove").hidden = !reference;
+  q("#imageActions").hidden = !reference;
   q("#imageControls").hidden = !reference;
+  q("#imageDrop").hidden = !!reference;
   if (reference) {
-    imageShow.checked = reference.visible;
-    imageFit.value = reference.mode;
+    imageShow.setAttribute("aria-pressed", String(reference.visible));
+    imageShow.title = reference.visible ? "Hide the image" : "Show the image";
+    fitButtons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.fit === reference.mode)));
     for (const syncRange of rangeSyncs) syncRange();
   }
   canvas.style.cursor = state.tool === "move" ? "move" : "crosshair";
