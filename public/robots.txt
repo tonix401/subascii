@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://subascii.tomweise.dev/sitemap.xml
